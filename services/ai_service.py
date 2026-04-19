@@ -1,7 +1,8 @@
 import base64
 import logging
+import httpx
 from openai import AsyncOpenAI
-from config import OPENAI_API_KEY, OPENAI_BASE_URL, OPENAI_MODEL, OPENAI_VISION_MODEL, OPENAI_EMBEDDING_MODEL
+from config import OPENAI_API_KEY, OPENAI_BASE_URL, OPENAI_MODEL, OPENAI_VISION_MODEL, OPENAI_EMBEDDING_MODEL, EMBEDDING_API_URL
 
 logger = logging.getLogger(__name__)
 client = AsyncOpenAI(
@@ -138,11 +139,18 @@ async def transcribe_voice(audio_bytes: bytes, filename: str = "voice.ogg") -> s
 
 
 async def get_embeddings(texts: list[str]) -> list[list[float]]:
-    res = await client.embeddings.create(
-        model=OPENAI_EMBEDDING_MODEL,
-        input=texts,
-    )
-    return [item.embedding for item in res.data]
+    url = f"{EMBEDDING_API_URL.rstrip('/')}/embeddings"
+    payload = {"model": OPENAI_EMBEDDING_MODEL, "input": texts}
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as http:
+            resp = await http.post(url, json=payload)
+            resp.raise_for_status()
+            data = resp.json()
+            items = sorted(data["data"], key=lambda x: x["index"])
+            return [item["embedding"] for item in items]
+    except Exception as e:
+        logger.error(f"Embedding API error: {e}")
+        return []
 
 
 async def generate_quiz_questions(content: str, course_name: str, num_questions: int = 5, question_type: str = "mcq", topic: str = "") -> list[dict]:

@@ -5,8 +5,8 @@ def escape_markdown(text: str) -> str:
 
 def format_course_info(course: dict, files: list[dict] | None = None) -> str:
     emoji = course.get("emoji", "📚")
-    name = course.get("name", "")
-    desc = course.get("description", "")
+    name = escape_markdown(course.get("name", ""))
+    desc = escape_markdown(course.get("description", ""))
     file_count = course.get("file_count", 0)
     lines = [f"{emoji} **{name}**"]
     if desc:
@@ -16,7 +16,7 @@ def format_course_info(course: dict, files: list[dict] | None = None) -> str:
         lines.append("\n**فایل‌ها:**")
         for f in files:
             status = "✅" if f.get("indexed") else "⏳"
-            name_f = f.get("original_filename", f.get("filename", "فایل"))
+            name_f = escape_markdown(f.get("original_filename", f.get("filename", "فایل")))
             chunks = f.get("chunk_count", 0)
             lines.append(f"  {status} {name_f} ({chunks} chunk)")
     return "\n".join(lines)
@@ -79,13 +79,14 @@ def format_flashcard_back(card: dict) -> str:
 
 
 def format_progress(weak_topics: list[dict], course_name: str) -> str:
+    safe_course = escape_markdown(course_name)
     if not weak_topics:
-        return f"📊 **پیشرفت در {course_name}**\n\n✅ هنوز اطلاعاتی ثبت نشده. کوییز بزن تا وضعیتت مشخص بشه!"
-    lines = [f"📊 **ضعیف‌ترین موضوعات در {course_name}:**\n"]
+        return f"📊 **پیشرفت در {safe_course}**\n\n✅ هنوز اطلاعاتی ثبت نشده. کوییز بزن تا وضعیتت مشخص بشه!"
+    lines = [f"📊 **ضعیف‌ترین موضوعات در {safe_course}:**\n"]
     for t in weak_topics:
         mastery = t.get("mastery_score", 0)
         total = t.get("total_attempts", 0)
-        topic_name = t.get("topic", "نامشخص")
+        topic_name = escape_markdown(t.get("topic", "نامشخص"))
         bar = progress_bar(mastery)
         lines.append(f"📌 **{topic_name}**")
         lines.append(f"   {bar} {round(mastery * 100)}% ({total} تمرین)")

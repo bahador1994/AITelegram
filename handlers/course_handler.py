@@ -4,7 +4,7 @@ from telegram.ext import ContextTypes
 from services import supabase_service as db
 from services import vector_store as vs
 from utils.keyboards import course_list_keyboard, course_actions_keyboard, file_list_keyboard, back_to_main, confirm_keyboard
-from utils.formatters import format_course_info
+from utils.formatters import format_course_info, escape_markdown
 from handlers.tutor_handler import set_user_state, clear_user_state
 
 logger = logging.getLogger(__name__)
@@ -44,7 +44,7 @@ async def create_course_with_name(update: Update, context: ContextTypes.DEFAULT_
     course = await db.create_course(user.id, name.strip(), emoji=emoji)
     await db.set_active_course(user.id, str(course["id"]))
     await update.message.reply_text(
-        f"✅ **درس '{name}' ساخته شد!**\n\nاین درس الان فعاله. حالا می‌تونی فایل آپلود کنی یا مستقیم سوال بپرسی.",
+        f"✅ **درس '{escape_markdown(name)}' ساخته شد!**\n\nاین درس الان فعاله. حالا می‌تونی فایل آپلود کنی یا مستقیم سوال بپرسی.",
         reply_markup=course_actions_keyboard(str(course["id"])),
         parse_mode="Markdown",
     )
@@ -74,22 +74,24 @@ async def show_course_files(update: Update, context: ContextTypes.DEFAULT_TYPE, 
     query = update.callback_query
     files = await db.get_course_files(course_id)
     course = await db.get_course(course_id)
+    course_name = escape_markdown(course["name"]) if course else "درس"
     if not files:
         await query.edit_message_text(
-            f"📂 **فایل‌های {course['name'] if course else 'درس'}:**\n\nهنوز فایلی آپلود نشده.",
+            f"📂 **فایل‌های {course_name}:**\n\nهنوز فایلی آپلود نشده.",
             reply_markup=file_list_keyboard([], course_id),
             parse_mode="Markdown",
         )
         return
-    text = f"📂 **فایل‌های {course['name'] if course else 'درس'}:**\n\n"
+    text = f"📂 **فایل‌های {course_name}:**\n\n"
     for f in files:
         status = "✅" if f.get("indexed") else "⏳ (در حال ایندکس)"
-        name = f.get("original_filename", f.get("filename", ""))
+        name = escape_markdown(f.get("original_filename", f.get("filename", "")))
         chunks = f.get("chunk_count", 0)
         size_kb = f.get("file_size_bytes", 0) // 1024
         text += f"{status} **{name}**\n   📊 {chunks} chunk | 📦 {size_kb} KB\n"
         if f.get("summary"):
-            text += f"   _{f['summary'][:80]}..._\n"
+            summary = escape_markdown(f["summary"][:80])
+            text += f"   _{summary}..._\n"
         text += "\n"
     await query.edit_message_text(text, reply_markup=file_list_keyboard(files, course_id), parse_mode="Markdown")
 
@@ -97,7 +99,7 @@ async def show_course_files(update: Update, context: ContextTypes.DEFAULT_TYPE, 
 async def delete_course_confirm(update: Update, context: ContextTypes.DEFAULT_TYPE, course_id: str):
     query = update.callback_query
     course = await db.get_course(course_id)
-    name = course["name"] if course else "این درس"
+    name = escape_markdown(course["name"]) if course else "این درس"
     await query.edit_message_text(
         f"⚠️ آیا مطمئنی که می‌خوای درس **{name}** رو حذف کنی؟\nهمه فایل‌ها و کوییزها حذف می‌شن!",
         reply_markup=confirm_keyboard(f"delete_course_{course_id}", "بله، حذف کن"),
