@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}فایل‌های درس{% endblock %}
+{% block page_title %}📂 فایل‌های درس{% endblock %}
+
+{% block content %}
+<div style="margin-bottom:16px;display:flex;gap:8px;">
+  <a href="/courses" class="btn btn-ghost btn-sm">← دروس</a>
+  {% if course %}
+  <a href="/courses/{{ course_id }}" class="btn btn-ghost btn-sm">← مدیریت درس</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">
+      فایل‌های {% if course %}{{ course.emoji or '📚' }} {{ course.name }}{% else %}درس{% endif %}
+      ({{ files|length }})
+    </span>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>نام فایل</th>
+          <th>نوع</th>
+          <th>حجم</th>
+          <th>chunk ها</th>
+          <th>وضعیت</th>
+          <th>تاریخ آپلود</th>
+          <th>خلاصه</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for f in files %}
+        <tr>
+          <td style="font-weight:500;">{{ f.original_filename }}</td>
+          <td><span class="badge badge-info">{{ f.file_type }}</span></td>
+          <td class="text-muted">{{ (f.file_size_bytes // 1024) if f.file_size_bytes else 0 }} KB</td>
+          <td>{{ f.chunk_count or 0 }}</td>
+          <td>
+            {% if f.indexed %}
+            <span class="badge badge-success">✅ ایندکس شده</span>
+            {% else %}
+            <span class="badge badge-warning">⏳ در صف</span>
+            {% endif %}
+          </td>
+          <td class="text-muted dir-ltr" style="font-size:12px;">{{ f.uploaded_at[:16] if f.uploaded_at else '' }}</td>
+          <td class="truncate text-muted" style="font-size:12px;max-width:180px;">{{ f.summary or '—' }}</td>
+          <td>
+            <form method="post" action="/courses/{{ course_id }}/files/{{ f.id }}/delete">
+              <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('فایل «{{ f.original_filename }}» حذف شود؟')">حذف</button>
+            </form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-muted" style="text-align:center;padding:24px;">هنوز فایلی آپلود نشده</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

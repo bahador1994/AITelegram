@@ -1,0 +1,9 @@
+node_modules
+.env
+/venv
+/data
+/__pycache__
+/dashboard/__pycache__
+/handlers/__pycache__
+/services/__pycache__
+/utils/__pycache__
